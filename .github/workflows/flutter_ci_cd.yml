@@ -1,4 +1,4 @@
-name: Flutter CI/CD (Shorebird)
+name: Flutter CI/CD (Shorebird & Standard Flutter)
 
 on:
   push:
@@ -20,6 +20,7 @@ on:
           - none
           - patch
           - release
+          - flutter_release
 
 jobs:
   build:
@@ -58,6 +59,10 @@ jobs:
           cache: true
 
       - name: Setup Shorebird
+        if: |
+          (github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[shorebird release]') || contains(github.event.head_commit.message, '[shorebird deploy]'))) ||
+          github.event.inputs.action_type == 'release' ||
+          ((github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/v')) && (contains(github.event.head_commit.message, '[shorebird patch]') || github.event.inputs.action_type == 'patch'))
         uses: shorebirdtech/setup-shorebird@v1
         with:
           token: ${{ secrets.SHOREBIRD_TOKEN }}
@@ -70,7 +75,9 @@ jobs:
 
       - name: Configure Keystore and key.properties
         if: |
-          (github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[shorebird release]') || contains(github.event.head_commit.message, '[shorebird deploy]') || github.event.inputs.action_type == 'release')) ||
+          (github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[shorebird release]') || contains(github.event.head_commit.message, '[shorebird deploy]') || contains(github.event.head_commit.message, '[flutter release]') || contains(github.event.head_commit.message, '[test release]'))) ||
+          github.event.inputs.action_type == 'release' ||
+          github.event.inputs.action_type == 'flutter_release' ||
           ((github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/v')) && (contains(github.event.head_commit.message, '[shorebird patch]') || github.event.inputs.action_type == 'patch'))
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -89,11 +96,16 @@ jobs:
           echo "storePassword=$STORE_PASSWORD" >> android/key.properties
 
       - name: Build Android Release (Shorebird)
-        if: github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[shorebird release]') || contains(github.event.head_commit.message, '[shorebird deploy]') || github.event.inputs.action_type == 'release')
+        if: (github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[shorebird release]') || contains(github.event.head_commit.message, '[shorebird deploy]'))) || github.event.inputs.action_type == 'release'
         env:
           SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
         run: |
           shorebird release android --artifact=aab '--' --obfuscate --split-debug-info=build/app/outputs/symbols
+
+      - name: Build Android Release (Standard Flutter - No Shorebird)
+        if: (github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[flutter release]') || contains(github.event.head_commit.message, '[test release]'))) || github.event.inputs.action_type == 'flutter_release'
+        run: |
+          flutter build appbundle --release --obfuscate --split-debug-info=build/app/outputs/symbols
 
       - name: Build Android Patch (Shorebird)
         if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/v')) && (contains(github.event.head_commit.message, '[shorebird patch]') || github.event.inputs.action_type == 'patch')
@@ -103,7 +115,10 @@ jobs:
           shorebird patch android --allow-asset-diffs --obfuscate --split-debug-info=build/app/outputs/symbols
 
       - name: Upload Build Artifact
-        if: github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[shorebird release]') || contains(github.event.head_commit.message, '[shorebird deploy]') || github.event.inputs.action_type == 'release')
+        if: |
+          (github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[shorebird release]') || contains(github.event.head_commit.message, '[shorebird deploy]') || contains(github.event.head_commit.message, '[flutter release]') || contains(github.event.head_commit.message, '[test release]'))) ||
+          github.event.inputs.action_type == 'release' ||
+          github.event.inputs.action_type == 'flutter_release'
         uses: actions/upload-artifact@v4
         with:
           name: app-release-aab
@@ -111,7 +126,10 @@ jobs:
           if-no-files-found: error
 
       - name: Deploy to Google Play Store
-        if: github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[shorebird release]') || contains(github.event.head_commit.message, '[shorebird deploy]') || github.event.inputs.action_type == 'release')
+        if: |
+          (github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[shorebird release]') || contains(github.event.head_commit.message, '[shorebird deploy]') || contains(github.event.head_commit.message, '[flutter release]') || contains(github.event.head_commit.message, '[test release]'))) ||
+          github.event.inputs.action_type == 'release' ||
+          github.event.inputs.action_type == 'flutter_release'
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_STORE_JSON_KEY }}

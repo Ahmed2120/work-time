@@ -49,10 +49,13 @@ class PurchaseViewModel with ChangeNotifier {
     }
   }
 
-  String getDisplayPriceForTier(SubscriptionTier tier) {
+  String getDisplayPriceForTier(SubscriptionTier tier, {String? currencySymbol}) {
     final product = getProductForTier(tier.id);
     if (product != null && product.price.isNotEmpty) {
       return product.price;
+    }
+    if (currencySymbol != null && currencySymbol.isNotEmpty) {
+      return '${tier.fallbackAmount} $currencySymbol';
     }
     return tier.fallbackPrice;
   }

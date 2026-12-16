@@ -18,21 +18,37 @@ enum AppFlavor {
 class SubscriptionTier {
   final String id;
   final String title;
+  final String titleEn;
+  final int durationMonths;
   final String durationText;
   final String fallbackPrice;
+  final int fallbackAmount;
   final String? badgeText;
+  final String? badgeTextEn;
   final int? discountPercent;
   final bool isPopular;
 
   const SubscriptionTier({
     required this.id,
     required this.title,
+    required this.titleEn,
+    required this.durationMonths,
     required this.durationText,
     required this.fallbackPrice,
+    required this.fallbackAmount,
     this.badgeText,
+    this.badgeTextEn,
     this.discountPercent,
     this.isPopular = false,
   });
+
+  String localizedTitle(bool isArabic) => isArabic ? title : titleEn;
+
+  String localizedDuration(bool isArabic) => isArabic
+      ? durationText
+      : '$durationMonths ${durationMonths == 1 ? 'month' : 'months'}';
+
+  String? localizedBadge(bool isArabic) => isArabic ? badgeText : badgeTextEn;
 }
 
 class AppConfig {
@@ -68,33 +84,48 @@ class AppConfig {
     SubscriptionTier(
       id: subYearly,
       title: 'اشتراك سنوي',
+      titleEn: 'Annual Subscription',
+      durationMonths: 12,
       durationText: '12 شهر',
       fallbackPrice: '199 ج.م',
+      fallbackAmount: 199,
       badgeText: 'الأكثر توفيراً (42%)',
+      badgeTextEn: 'Best Value (42% OFF)',
       discountPercent: 42,
       isPopular: true,
     ),
     SubscriptionTier(
       id: subBiannual,
       title: 'اشتراك نصف سنوي',
+      titleEn: '6-Month Subscription',
+      durationMonths: 6,
       durationText: '6 أشهر',
       fallbackPrice: '119 ج.م',
+      fallbackAmount: 119,
       badgeText: 'توفير 31%',
+      badgeTextEn: 'Save 31%',
       discountPercent: 31,
     ),
     SubscriptionTier(
       id: subQuarterly,
       title: 'اشتراك ربع سنوي',
+      titleEn: '3-Month Subscription',
+      durationMonths: 3,
       durationText: '3 أشهر',
       fallbackPrice: '69 ج.م',
+      fallbackAmount: 69,
       badgeText: 'توفير 27%',
+      badgeTextEn: 'Save 27%',
       discountPercent: 27,
     ),
     SubscriptionTier(
       id: subMonthly,
       title: 'اشتراك شهري',
+      titleEn: 'Monthly Subscription',
+      durationMonths: 1,
       durationText: '1 شهر',
       fallbackPrice: '29 ج.م',
+      fallbackAmount: 29,
     ),
   ];
 

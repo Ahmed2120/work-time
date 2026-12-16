@@ -1,3 +1,30 @@
+## [2026-12-16] CI/CD Standard Flutter Release Without Shorebird (رفع نسخة اختبار بدون Shorebird)
+- **Scope & Objective**: Updated `.github/workflows/flutter_ci_cd.yml` to allow building and uploading a signed Android App Bundle (`.aab`) to Google Play `internal` track using standard `flutter build appbundle` without invoking Shorebird.
+- **Triggers**:
+  - Manual `workflow_dispatch` option: `flutter_release`
+  - Commit message tags on `main`: `[flutter release]` or `[test release]`
+
+## [2026-12-16] Subscription Paywall & Plan Cards Localization Fix (تعريب وترجمة بطاقات الاشتراك)
+- **Scope & Objective**: Fixed hardcoded Arabic strings and RTL alignment in the Play Store paywall (`PlayStorePaywall`, `SubscriptionPlanCard`, `AppConfig.subscriptionTiers`, `PurchaseViewModel`).
+- **Changes**:
+  - Added English `titleEn`, `durationMonths`, `badgeTextEn`, and `fallbackAmount` with `localizedTitle`, `localizedDuration`, and `localizedBadge` helpers on `SubscriptionTier`.
+  - Updated `SubscriptionPlanCard` to render localized plan titles, badges, and durations.
+  - Updated `PlayStorePaywall` header alignment from `Alignment.centerRight` to `AlignmentDirectional.centerStart` and passed `context.currency` for dynamic fallback pricing when store prices are unavailable.
+
+## [2026-12-16] Native Exact-Time Daily Attendance Reminder System (نظام التذكير اليومي الدقيق الأصلي)
+- **Scope & Objective**: Replaced `flutter_local_notifications` `zonedSchedule` in `DailyReminderService` with a reliable native exact-time alarm system via `MethodChannel` (`app/attendance_alarms`) so daily attendance reminders fire reliably on time even in Doze mode and survive device reboots.
+- **Flutter Side (`lib/core/services/daily_reminder_service.dart`)**:
+  - Requests `Permission.notification` and `Permission.scheduleExactAlarm` via `permission_handler` when enabling reminders (with graceful fallback to inexact `setAndAllowWhileIdle` if exact alarm permission is denied).
+  - Persists active reminder configs as JSON under `SharedPreferences` key `attendance_reminders_v1` (with automatic migration from legacy `daily_reminder_*` keys).
+  - Exposes `scheduleAlarm`, `cancelAlarm`, `rescheduleAll`, and `testNotification` over `app/attendance_alarms`.
+- **Android Native (`android/app/src/main/kotlin/com/example/work_time/` & `AndroidManifest.xml`)**:
+  - `AttendanceAlarmScheduler.kt`: Schedules exact alarms via `AlarmManager.setExactAndAllowWhileIdle` (or `setAndAllowWhileIdle` fallback on Android 12+ if exact alarm isn't granted) and reschedules from `FlutterSharedPreferences`.
+  - `AttendanceAlarmReceiver.kt`: Ensures `IMPORTANCE_HIGH` `NotificationChannel`, displays the notification with `MainActivity` tap intent, and immediately schedules the next day's alarm (`+1 day`).
+  - `AttendanceBootReceiver.kt`: Reschedules all enabled reminders on `BOOT_COMPLETED`, `QUICKBOOT_POWERON`, and `MY_PACKAGE_REPLACED`.
+  - `MainActivity.kt`: Registers the `app/attendance_alarms` `MethodChannel`.
+- **iOS Native (`ios/Runner/AppDelegate.swift`)**:
+  - Registers `app/attendance_alarms` `FlutterMethodChannel` using `UNCalendarNotificationTrigger` with `repeats: true`.
+
 ## [2026-11-28] Splash & Login Logo Rendering Optimization (تحسين سرعة ظهور الشعار)
 - **Scope & Objective**: Fixed missing splash logo on real Android devices caused by slow async decoding of oversized (~2 MB, 1254×1254) PNG assets during cold app startup.
 - **Asset & Code Updates**:

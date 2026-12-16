@@ -102,7 +102,7 @@ class SubscriptionPlanCard extends StatelessWidget {
                       runSpacing: 2,
                       children: [
                         Text(
-                          tier.title,
+                          tier.localizedTitle(context.isArabic),
                           style: TextStyle(
                             fontSize: titleFontSize,
                             fontWeight: FontWeight.bold,
@@ -110,7 +110,7 @@ class SubscriptionPlanCard extends StatelessWidget {
                             fontFamily: 'Cairo',
                           ),
                         ),
-                        if (tier.badgeText != null)
+                        if (tier.localizedBadge(context.isArabic) != null)
                           Container(
                             padding: EdgeInsets.symmetric(horizontal: badgeHPad, vertical: 2),
                             decoration: BoxDecoration(
@@ -119,7 +119,7 @@ class SubscriptionPlanCard extends StatelessWidget {
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                              tier.badgeText!,
+                              tier.localizedBadge(context.isArabic)!,
                               style: TextStyle(
                                 fontSize: badgeFontSize,
                                 fontWeight: FontWeight.bold,
@@ -134,7 +134,7 @@ class SubscriptionPlanCard extends StatelessWidget {
                     const SizedBox(height: 2),
 
                     Text(
-                      '${context.l10n.durationLabel}: ${tier.durationText}',
+                      '${context.l10n.durationLabel}: ${tier.localizedDuration(context.isArabic)}',
                       style: TextStyle(
                         fontSize: durationFontSize,
                         color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,

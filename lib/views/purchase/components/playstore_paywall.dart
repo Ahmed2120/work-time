@@ -116,7 +116,7 @@ class PlayStorePaywall extends StatelessWidget {
 
             // ─── Subscription Plan Cards ─────────────────────────────
             Align(
-              alignment: Alignment.centerRight,
+              alignment: AlignmentDirectional.centerStart,
               child: Text(
                 context.l10n.chooseSubscriptionPlan,
                 style: TextStyle(
@@ -130,7 +130,10 @@ class PlayStorePaywall extends StatelessWidget {
             const SizedBox(height: 10),
 
             ...AppConfig.subscriptionTiers.map((tier) {
-              final displayPrice = purchaseVM.getDisplayPriceForTier(tier);
+              final displayPrice = purchaseVM.getDisplayPriceForTier(
+                tier,
+                currencySymbol: context.currency,
+              );
               final isSelected = purchaseVM.selectedTierId == tier.id;
 
               return SubscriptionPlanCard(

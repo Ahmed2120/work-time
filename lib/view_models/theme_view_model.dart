@@ -6,7 +6,8 @@ class ThemeViewModel with ChangeNotifier {
   late bool _isDarkMode;
 
   ThemeViewModel() {
-    _isDarkMode = CacheHelper.getData(key: _themeKey) ?? false;
+    final raw = CacheHelper.getData(key: _themeKey);
+    _isDarkMode = raw is bool ? raw : false;
   }
 
   bool get isDarkMode => _isDarkMode;

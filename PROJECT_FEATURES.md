@@ -1,3 +1,10 @@
+## [2026-12-18] Safe Startup & Custom Error Fallback Screen (تأمين بدء التشغيل وشاشة الخطأ البديلة)
+- **Scope & Objective**: Prevented silent release-mode grey `ErrorWidget` screens by hardening `CacheHelper` / ViewModel initialization and adding a clear diagnostic fallback UI.
+- **Changes**:
+  - `lib/core/utils/cache_helper.dart`: Replaced `late SharedPreferences` with nullable `_sharedPreferences` and null-safe accessors so startup never throws `LateInitializationError`.
+  - `lib/view_models/locale_view_model.dart` & `lib/view_models/theme_view_model.dart`: Added strict type validation on cached values.
+  - `lib/main.dart`: Added a custom `ErrorWidget.builder` showing a clear Arabic message assuring users their data is safe along with the selectable error text for support diagnostics.
+
 ## [2026-12-16] CI/CD Standard Flutter Release Without Shorebird (رفع نسخة اختبار بدون Shorebird)
 - **Scope & Objective**: Updated `.github/workflows/flutter_ci_cd.yml` to allow building and uploading a signed Android App Bundle (`.aab`) to Google Play `internal` track using standard `flutter build appbundle` without invoking Shorebird.
 - **Triggers**:

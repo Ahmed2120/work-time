@@ -6,7 +6,8 @@ class LocaleViewModel with ChangeNotifier {
   late String _languageCode;
 
   LocaleViewModel() {
-    _languageCode = CacheHelper.getData(key: _localeKey) ?? 'ar';
+    final raw = CacheHelper.getData(key: _localeKey);
+    _languageCode = (raw == 'ar' || raw == 'en') ? raw as String : 'ar';
   }
 
   String get languageCode => _languageCode;

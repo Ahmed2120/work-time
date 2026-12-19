@@ -548,6 +548,8 @@ function renderDevicesTab() {
     const shortUuid = dev.uuid ? `${dev.uuid.substring(0, 8)}...` : 'N/A';
     const lastSeenRelative = formatRelativeTime(dev.lastSeen);
     const countryHtml = formatCountryBadge(dev.countryCode, dev.currency);
+    const hasFcmToken = Boolean(dev.fcmToken && String(dev.fcmToken).trim());
+    const safeModel = (dev.deviceModel || '').replace(/'/g, "\\'");
 
     return `
       <tr>
@@ -555,6 +557,12 @@ function renderDevicesTab() {
           <button class="btn btn-secondary btn-sm" onclick="copyToClipboard('${dev.uuid}')" title="نسخ المعرف الكامل">
             <code>${shortUuid}</code> 📋
           </button>
+          <div style="margin-top:3px;">
+            ${hasFcmToken
+              ? `<span class="badge badge-success" style="font-size:0.65rem; padding:1px 6px;" title="جاهز لاستقبال إشعارات Push">🔔 Push جاهز</span>
+                 <button class="btn btn-secondary btn-sm" style="font-size:0.65rem; padding:1px 6px; margin-right:3px;" onclick="copyToClipboard('${escapeHtml(dev.fcmToken)}')" title="نسخ FCM Token">📋 توكن</button>`
+              : `<span class="badge badge-neutral" style="font-size:0.65rem; padding:1px 6px;" title="رسالة داخل التطبيق فقط">💬 داخل التطبيق</span>`}
+          </div>
         </td>
         <td>
           <strong>${escapeHtml(dev.deviceModel || 'Unknown')}</strong>
@@ -581,9 +589,14 @@ function renderDevicesTab() {
           <span title="${dev.lastSeen || ''}">${lastSeenRelative}</span>
         </td>
         <td>
-          <button class="btn btn-secondary btn-sm" onclick="handleDeleteDevice('${dev.uuid}')" style="color:var(--color-danger); border-color:rgba(239,68,68,0.25);" title="حذف الجهاز من قاعدة البيانات">
-            🗑️ حذف
-          </button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="window.openInAppAlertModal('${dev.uuid}', '${safeModel}', '', '')" title="إرسال إشعار ورسالة للمستخدم">
+              🔔 تنبيه
+            </button>
+            <button class="btn btn-secondary btn-sm" onclick="handleDeleteDevice('${dev.uuid}')" style="color:var(--color-danger); border-color:rgba(239,68,68,0.25);" title="حذف الجهاز من قاعدة البيانات">
+              🗑️ حذف
+            </button>
+          </div>
         </td>
       </tr>
     `;
@@ -931,8 +944,41 @@ function setupInAppAlertModalActions() {
           actionText: 'حسناً'
         });
 
+        // If running via local dashboard_server.js, also trigger free FCM Push Notification
+        let pushStatusMsg = '';
+        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+          try {
+            let pushBody = null;
+            if (isBroadcast) {
+              pushBody = { topic: 'all_users', title, body: message };
+            } else {
+              const targetDev = (window.appState.devices || []).find(d => d.uuid === uuid);
+              if (targetDev && targetDev.fcmToken) {
+                pushBody = { token: targetDev.fcmToken, title, body: message };
+              }
+            }
+            if (pushBody) {
+              const pushRes = await fetch('/api/send-push', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(pushBody)
+              });
+              const pushJson = await pushRes.json();
+              if (pushRes.ok && pushJson.ok) {
+                pushStatusMsg = ' + إشعار Push 🔔';
+              } else if (pushJson.error) {
+                console.warn('Local Push notice:', pushJson.error);
+              }
+            }
+          } catch (_) {}
+        }
+
         closeModal();
-        showToast(isBroadcast ? 'تم إرسال الإعلان العام لجميع المستخدمين بنجاح! 📢' : 'تم إرسال التنبيه للمستخدم بنجاح! 🚀');
+        showToast(
+          (isBroadcast
+            ? 'تم إرسال الإعلان العام لجميع المستخدمين بنجاح! 📢'
+            : 'تم إرسال التنبيه للمستخدم بنجاح! 🚀') + pushStatusMsg
+        );
         form.reset();
         if (currentFeedbackSubTab === 'sent') {
           renderSentAlertsTab();
@@ -954,7 +1000,7 @@ function openInAppAlertModal(uuid, deviceModel, contact, feedbackMsg) {
 
   const titleEl = document.getElementById('alert-modal-title');
   const subtitleEl = document.getElementById('alert-modal-subtitle');
-  if (titleEl) titleEl.textContent = 'رد على المستخدم 💬';
+  if (titleEl) titleEl.textContent = feedbackMsg ? 'رد على المستخدم 💬' : 'إرسال إشعار وتنبيه للمستخدم 🔔';
 
   const details = [deviceModel, contact].filter(Boolean).join(' • ');
   if (subtitleEl) subtitleEl.textContent = details ? `📱 ${details}` : '';
@@ -962,10 +1008,14 @@ function openInAppAlertModal(uuid, deviceModel, contact, feedbackMsg) {
   document.getElementById('alert-target-uuid').value = uuid || '';
   document.getElementById('alert-is-broadcast').value = 'false';
 
-  document.getElementById('alert-title-input').value = 'رد على اقتراحك 💡';
-  document.getElementById('alert-message-input').value = feedbackMsg
-    ? `أهلاً بك، بخصوص اقتراحك (${feedbackMsg}): تم توفيره بنجاح في التحديث الأخير للتطبيق!`
-    : 'أهلاً بك، تم العمل على ملاحظتك وتوفير الميزة بنجاح في التحديث الأخير للتطبيق!';
+  if (feedbackMsg) {
+    document.getElementById('alert-title-input').value = 'رد على اقتراحك 💡';
+    document.getElementById('alert-message-input').value =
+      `أهلاً بك، بخصوص اقتراحك (${feedbackMsg}): تم توفيره بنجاح في التحديث الأخير للتطبيق!`;
+  } else {
+    document.getElementById('alert-title-input').value = '';
+    document.getElementById('alert-message-input').value = '';
+  }
 
   modal.classList.add('show');
 }

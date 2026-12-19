@@ -1,3 +1,19 @@
+- **Local Free FCM Push Relay (`dashboard_server.js`, `.gitignore`)**:
+  - Added a zero-dependency Node.js local dashboard server (`node dashboard_server.js` on `http://localhost:8080`) that signs Google OAuth2 JWTs using local `service-account.json` and calls FCM HTTP v1 API automatically whenever an alert or broadcast is sent from the local Dashboard — 100% free without Firebase Blaze.
+  - Added `📋 توكن` copy button next to Push-ready devices in `docs/js/app.js`.
+
+## [2026-12-18] FCM Push Notifications & Token Collection (إشعارات Push وجمع توكن الأجهزة)
+- **Scope & Objective**: Added Firebase Cloud Messaging (FCM) push notifications alongside the existing In-App Messaging system so admins can send real push notifications to individual devices or all users directly from the Dashboard.
+- **Flutter App (`PushNotificationService`, `TelemetryService`, `main.dart`)**:
+  - Added `firebase_messaging` dependency and registered `firebaseMessagingBackgroundHandler` in `main.dart`.
+  - Created `lib/core/services/push_notification_service.dart` to request notification permissions, retrieve & listen for refreshed FCM tokens, subscribe to the `all_users` broadcast topic, and display foreground push notifications via the native high-importance notification channel.
+  - Updated `TelemetryService` to include `fcmToken` in `/devices/{uuid}` and sync token updates immediately via `syncFcmToken()`.
+- **Cloud Functions (`functions/index.js`, `functions/package.json`, `firebase.json`)**:
+  - `sendTargetedPushNotification`: Triggers on `/user_alerts/{uuid}/{alertId}` creation, reads `/devices/{uuid}/fcmToken`, and sends a high-priority FCM push notification (cleaning up invalid tokens automatically).
+  - `sendBroadcastPushNotification`: Triggers on `/broadcast_alert` updates and sends an FCM topic push to `all_users`.
+- **Admin Dashboard (`docs/js/app.js`)**:
+  - Added `🔔 تنبيه` action button directly on every row in the **Devices** tab and a badge showing whether the device has an active `fcmToken` (`🔔 Push جاهز` vs `💬 داخل التطبيق`).
+
 ## [2026-12-18] Safe Startup & Custom Error Fallback Screen (تأمين بدء التشغيل وشاشة الخطأ البديلة)
 - **Scope & Objective**: Prevented silent release-mode grey `ErrorWidget` screens by hardening `CacheHelper` / ViewModel initialization and adding a clear diagnostic fallback UI.
 - **Changes**:

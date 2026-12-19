@@ -140,6 +140,7 @@ class TelemetryService {
 
       final userCurrency =
           CacheHelper.getData(key: 'app_user_currency_code') ?? 'EGP';
+      final fcmToken = CacheHelper.getData(key: 'app_fcm_token') as String?;
 
       // استخراج رمز الدولة من لغة النظام (بدون أي صلاحيات أو إنترنت)
       String? countryCode =
@@ -168,6 +169,7 @@ class TelemetryService {
         if (!isSubscribed) 'remainingTrialDays': remainingTrialDays,
         'firstSeen': firstSeen,
         'lastSeen': now.toIso8601String(),
+        if (fcmToken != null && fcmToken.isNotEmpty) 'fcmToken': fcmToken,
         if (lastBackupDate != null) 'lastBackupDate': lastBackupDate,
         if (subscriptionDate != null) 'subscriptionDate': subscriptionDate,
         if (subscriptionExpiryDate != null) 'subscriptionExpiryDate': subscriptionExpiryDate,
@@ -191,6 +193,22 @@ class TelemetryService {
       }
     } catch (e) {
       debugPrint('Silent telemetry error: $e');
+    }
+  }
+
+  /// تحديث توكن الإشعارات (FCM Token) فوراً في Firebase عند استلامه أو تجديده
+  static Future<void> syncFcmToken(String token) async {
+    if (token.isEmpty) return;
+    try {
+      final uuid = getOrCreateUuid();
+      final url = Uri.parse('$_firebaseDbUrl/devices/$uuid.json');
+      await http.patch(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({'fcmToken': token}),
+      );
+    } catch (e) {
+      debugPrint('Error syncing FCM token: $e');
     }
   }
 

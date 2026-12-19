@@ -1,8 +1,13 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:work_time/core/services/daily_reminder_service.dart';
+import 'package:work_time/core/services/push_notification_service.dart';
 import 'package:work_time/core/services/rate_service.dart';
 import 'package:work_time/core/services/service_locator.dart';
 import 'package:work_time/core/services/telemetry_service.dart';
@@ -86,6 +91,12 @@ void main() async {
 
   try {
     await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+    FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+    PlatformDispatcher.instance.onError = (error, stack) {
+      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      return true;
+    };
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   } catch (e) {
     debugPrint("Firebase init error: $e");
   }
@@ -94,27 +105,49 @@ void main() async {
     await CacheHelper.init();
     await SecureStorageHelper.init();
     RateService.trackAppLaunch();
-  } catch (e) {
+  } on Object catch (e, stack) {
     debugPrint("Storage init error: $e");
+    await _recordNonFatalStartupError(e, stack, 'Storage initialization');
   }
 
   try {
     await DailyReminderService.init();
-  } catch (e) {
+  } on Object catch (e, stack) {
     debugPrint("DailyReminderService init error: $e");
+    await _recordNonFatalStartupError(e, stack, 'Daily reminder initialization');
   }
 
   // Initialize dependencies with GetIt
   try {
     await setupServiceLocator();
-  } catch (e) {
+  } on Object catch (e, stack) {
     debugPrint("setupServiceLocator error: $e");
+    await _recordNonFatalStartupError(e, stack, 'Service locator initialization');
   }
 
-  // Silent 24h telemetry ping (unawaited, runs in background)
+  // Silent 24h telemetry ping & FCM token registration (unawaited, runs in background)
+  PushNotificationService.init();
   TelemetryService.syncTelemetrySilently();
 
   runApp(const MyApp());
+}
+
+Future<void> _recordNonFatalStartupError(
+  Object error,
+  StackTrace stack,
+  String reason,
+) async {
+  if (Firebase.apps.isEmpty) return;
+  try {
+    await FirebaseCrashlytics.instance.recordError(
+      error,
+      stack,
+      reason: reason,
+      fatal: false,
+    );
+  } catch (reportingError) {
+    debugPrint('Crashlytics reporting error: $reportingError');
+  }
 }
 
 class MyApp extends StatelessWidget {

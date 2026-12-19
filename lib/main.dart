@@ -223,6 +223,25 @@ class MyApp extends StatelessWidget {
             theme: lightThemeData,
             darkTheme: darkThemeData,
             themeMode: themeViewModel.themeMode,
+            builder: (context, child) {
+              final hasMaterialL10n =
+                  Localizations.of<MaterialLocalizations>(
+                        context,
+                        MaterialLocalizations,
+                      ) !=
+                      null;
+              if (!hasMaterialL10n) {
+                return Localizations.override(
+                  context: context,
+                  delegates: const [
+                    DefaultMaterialLocalizations.delegate,
+                    DefaultWidgetsLocalizations.delegate,
+                  ],
+                  child: child ?? const SizedBox.shrink(),
+                );
+              }
+              return child ?? const SizedBox.shrink();
+            },
             home: const SplashView(),
           );
         },

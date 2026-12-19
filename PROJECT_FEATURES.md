@@ -6,6 +6,12 @@
   - Updated `.github/workflows/flutter_ci_cd.yml` to upload `build/app/outputs/symbols` as a `debug-symbols` GitHub Artifact on `release`, `flutter_release`, and `patch` builds for `flutter symbolize` crash decoding.
   - Increased `ErrorWidget.builder` stack trace lines in `lib/main.dart` from 6 to 15 so AOT frames (`#00`, `#01`...) are visible on-screen.
 
+## [2026-12-19] Fix BottomNavigationBar / MaterialLocalizations Null Crash on Arabic Locale
+- **Root Cause (Decoded from Samsung SM-M127F & Xiaomi 24116RACCG Crashlytics traces)**:
+  - `_BottomNavigationBarState._createTiles` -> `MaterialLocalizations.of(context)` threw `Null check operator used on a null value` when switching to or launching in Arabic (`ar`).
+- **Fix (`lib/main.dart`)**:
+  - Added a `MaterialApp.builder` guard that checks `Localizations.of<MaterialLocalizations>(context, MaterialLocalizations)` and falls back to `Localizations.override` with `DefaultMaterialLocalizations.delegate` & `DefaultWidgetsLocalizations.delegate` if ever null.
+
 ## [2026-12-19] Fix DrawerButton MaterialLocalizations Crash & Asset Fallback
 - **Root Cause (Decoded via `flutter symbolize` on Crashlytics)**:
   - `DrawerButton._getTooltip` inside `HomeView`'s `AppBar` threw `Null check operator used on a null value` at `MaterialLocalizations.of(context)`.

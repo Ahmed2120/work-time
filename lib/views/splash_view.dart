@@ -31,7 +31,13 @@ class _SplashViewState extends State<SplashView> {
     super.didChangeDependencies();
     if (!_precached) {
       _precached = true;
-      precacheImage(const AssetImage('assets/images/logo.png'), context);
+      precacheImage(
+        const AssetImage('assets/images/logo.png'),
+        context,
+        onError: (exception, stackTrace) {
+          debugPrint('Splash logo precache error: $exception');
+        },
+      );
     }
   }
 
@@ -82,6 +88,19 @@ class _SplashViewState extends State<SplashView> {
               height: 160,
               cacheWidth: 480,
               cacheHeight: 480,
+              errorBuilder: (context, error, stackTrace) => Container(
+                width: 160,
+                height: 160,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1E293B),
+                  borderRadius: BorderRadius.circular(32),
+                ),
+                child: const Icon(
+                  Icons.engineering_rounded,
+                  size: 72,
+                  color: Color(0xFFEA580C),
+                ),
+              ),
             ),
             const SizedBox(height: 24),
             Text(

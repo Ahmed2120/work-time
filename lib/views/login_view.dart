@@ -63,6 +63,13 @@ class _LoginViewState extends State<LoginView> {
                       fit: BoxFit.contain,
                       cacheWidth: 360,
                       cacheHeight: 360,
+                      errorBuilder: (context, error, stackTrace) => const Center(
+                        child: Icon(
+                          Icons.engineering_rounded,
+                          size: 56,
+                          color: Color(0xFFEA580C),
+                        ),
+                      ),
                     ),
                   ),
                 ),

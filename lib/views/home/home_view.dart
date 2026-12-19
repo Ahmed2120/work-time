@@ -81,7 +81,7 @@ class _HomeViewState extends State<HomeView> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${GlobalMethods.getDayName(attendanceViewModel.dateTimeAttendance, Localizations.localeOf(context).languageCode)}${context.isArabic ? '، ' : ', '}'
+                              '${GlobalMethods.getDayName(attendanceViewModel.dateTimeAttendance, Localizations.maybeLocaleOf(context)?.languageCode ?? 'ar')}${context.isArabic ? '، ' : ', '}'
                               '${GlobalMethods.getDateFormat(attendanceViewModel.dateTimeAttendance)}',
                               style: TextStyle(
                                 fontSize: 13,

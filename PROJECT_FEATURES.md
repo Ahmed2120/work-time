@@ -6,6 +6,15 @@
   - Updated `.github/workflows/flutter_ci_cd.yml` to upload `build/app/outputs/symbols` as a `debug-symbols` GitHub Artifact on `release`, `flutter_release`, and `patch` builds for `flutter symbolize` crash decoding.
   - Increased `ErrorWidget.builder` stack trace lines in `lib/main.dart` from 6 to 15 so AOT frames (`#00`, `#01`...) are visible on-screen.
 
+## [2026-12-19] Fix DrawerButton MaterialLocalizations Crash & Asset Fallback
+- **Root Cause (Decoded via `flutter symbolize` on Crashlytics)**:
+  - `DrawerButton._getTooltip` inside `HomeView`'s `AppBar` threw `Null check operator used on a null value` at `MaterialLocalizations.of(context)`.
+  - `SplashView` also reported `Unable to load asset: "assets/images/logo.png"` on some patched devices.
+- **Fixes**:
+  - `lib/views/home/components/custom_appbar.dart`: Added an explicit `leading` `IconButton` opening the drawer via `Scaffold.of(ctx).openDrawer()` instead of Flutter's `DrawerButton`, and replaced `Localizations.localeOf(context)` with null-safe `Localizations.maybeLocaleOf(context)?.languageCode ?? 'ar'`.
+  - `lib/views/home/home_view.dart`: Replaced `Localizations.localeOf(context)` with null-safe `Localizations.maybeLocaleOf(context)?.languageCode ?? 'ar'`.
+  - `lib/views/splash_view.dart` & `lib/views/login_view.dart`: Added `onError` callback to `precacheImage` and graceful `errorBuilder` fallbacks on `Image.asset`.
+
 ## [2026-12-19] Crashlytics Verification, Stack Trace Error Screen & Null-Safety Guards
 - **Crashlytics Verification**: Confirmed `firebase_crashlytics: ^5.4.1`, Gradle plugins (`com.google.firebase.crashlytics` v3.0.8), `FlutterError.onError`, `PlatformDispatcher.instance.onError`, and `_recordNonFatalStartupError` are properly configured in `lib/main.dart`, `android/app/build.gradle.kts`, and `android/settings.gradle.kts`.
 - **Error Fallback Stack Trace (`lib/main.dart`)**: Updated `ErrorWidget.builder` to display the top 6 stack trace lines in a scrollable, selectable container beneath the error message.

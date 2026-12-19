@@ -15,6 +15,12 @@ AppBar customAppBar(BuildContext context) {
 
   return !userViewModel.clickSearch
       ? AppBar(
+          leading: Builder(
+            builder: (ctx) => IconButton(
+              icon: const Icon(Icons.menu_rounded),
+              onPressed: () => Scaffold.of(ctx).openDrawer(),
+            ),
+          ),
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(1),
             child: Divider(height: 1, color: borderColor),
@@ -56,7 +62,7 @@ AppBar customAppBar(BuildContext context) {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  '${GlobalMethods.getDayName(attendanceViewModel.dateTimeAttendance, Localizations.localeOf(context).languageCode)}${context.isArabic ? '، ' : ', '}'
+                  '${GlobalMethods.getDayName(attendanceViewModel.dateTimeAttendance, Localizations.maybeLocaleOf(context)?.languageCode ?? 'ar')}${context.isArabic ? '، ' : ', '}'
                   '${GlobalMethods.getDateFormat(attendanceViewModel.dateTimeAttendance)}',
                   style: TextStyle(
                     fontSize: 16,

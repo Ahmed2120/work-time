@@ -5,6 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'package:work_time/core/services/daily_reminder_service.dart';
@@ -34,6 +35,48 @@ import 'firebase_options.dart';
 import 'l10n/app_localizations.dart';
 
 final Set<String> _reportedLocalizationDiagnostics = <String>{};
+final Set<String> _reportedMaterialDelegateProbes = <String>{};
+
+void _probeMaterialLocalizationDelegate(Locale locale) {
+  final localeTag = locale.toLanguageTag();
+  if (!_reportedMaterialDelegateProbes.add(localeTag)) return;
+
+  unawaited(() async {
+    final crashlytics = FirebaseCrashlytics.instance;
+    final isSupported = GlobalMaterialLocalizations.delegate.isSupported(locale);
+    await crashlytics.setCustomKey(
+      'loc_material_delegate_supported',
+      isSupported,
+    );
+    try {
+      final result = await GlobalMaterialLocalizations.delegate.load(locale);
+      await crashlytics.setCustomKey(
+        'loc_material_delegate_load',
+        'ok:${result.runtimeType}',
+      );
+      await crashlytics.setCustomKey(
+        'loc_material_delegate_type_matches',
+        result is MaterialLocalizations,
+      );
+      await crashlytics.log(
+        'Material localization delegate probe: locale=$localeTag, '
+        'supported=$isSupported, loaded=${result.runtimeType}, '
+        'matchesFlutterMaterialType=${result is MaterialLocalizations}',
+      );
+    } catch (error, stackTrace) {
+      await crashlytics.setCustomKey(
+        'loc_material_delegate_load',
+        'error:${error.runtimeType}',
+      );
+      await crashlytics.recordError(
+        error,
+        stackTrace,
+        reason: 'Material localization delegate probe failed for $localeTag',
+        fatal: false,
+      );
+    }
+  }());
+}
 
 void _recordLocalizationDiagnostics({
   required String scope,
@@ -51,6 +94,10 @@ void _recordLocalizationDiagnostics({
       '$scope|${requestedLocale.toLanguageTag()}|$inheritedLocale|'
       '$hasMaterialLocalizations|$hasAppLocalizations|$fallbackApplied';
   if (!_reportedLocalizationDiagnostics.add(signature)) return;
+
+  if (scope == 'builder' && fallbackApplied) {
+    _probeMaterialLocalizationDelegate(requestedLocale);
+  }
 
   unawaited(() async {
     try {

@@ -41,7 +41,7 @@ void main() async {
             ?.toString()
             .split('\n')
             .where((line) => line.trim().isNotEmpty)
-            .take(6)
+            .take(15)
             .join('\n') ??
         '';
     final errorDetailsText = stackLines.isNotEmpty

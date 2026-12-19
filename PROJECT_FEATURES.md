@@ -2,6 +2,10 @@
   - Added a zero-dependency Node.js local dashboard server (`node dashboard_server.js` on `http://localhost:8080`) that signs Google OAuth2 JWTs using local `service-account.json` and calls FCM HTTP v1 API automatically whenever an alert or broadcast is sent from the local Dashboard — 100% free without Firebase Blaze.
   - Added `📋 توكن` copy button next to Push-ready devices in `docs/js/app.js`.
 
+- **CI/CD Symbols Artifact & Expanded Stack Trace**:
+  - Updated `.github/workflows/flutter_ci_cd.yml` to upload `build/app/outputs/symbols` as a `debug-symbols` GitHub Artifact on `release`, `flutter_release`, and `patch` builds for `flutter symbolize` crash decoding.
+  - Increased `ErrorWidget.builder` stack trace lines in `lib/main.dart` from 6 to 15 so AOT frames (`#00`, `#01`...) are visible on-screen.
+
 ## [2026-12-19] Crashlytics Verification, Stack Trace Error Screen & Null-Safety Guards
 - **Crashlytics Verification**: Confirmed `firebase_crashlytics: ^5.4.1`, Gradle plugins (`com.google.firebase.crashlytics` v3.0.8), `FlutterError.onError`, `PlatformDispatcher.instance.onError`, and `_recordNonFatalStartupError` are properly configured in `lib/main.dart`, `android/app/build.gradle.kts`, and `android/settings.gradle.kts`.
 - **Error Fallback Stack Trace (`lib/main.dart`)**: Updated `ErrorWidget.builder` to display the top 6 stack trace lines in a scrollable, selectable container beneath the error message.

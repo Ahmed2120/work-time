@@ -1,7 +1,13 @@
+import 'dart:async';
+
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
 import 'package:iconly_plus/iconly_plus.dart';
+import 'package:provider/provider.dart';
 import 'package:work_time/core/theme/app_colors.dart';
 import 'package:work_time/core/utils/extensions/context_extension.dart';
+import 'package:work_time/l10n/app_localizations.dart';
+import 'package:work_time/view_models/locale_view_model.dart';
 
 import 'home/home_view.dart';
 import 'note/note_view.dart';
@@ -16,6 +22,7 @@ class BottomNavView extends StatefulWidget {
 
 class _BottomNavViewState extends State<BottomNavView> {
   int _selectedIndex = 0;
+  String? _lastLocalizationDiagnostic;
   final List _pages = [
     HomeView(),
     NoteView(),
@@ -29,23 +36,91 @@ class _BottomNavViewState extends State<BottomNavView> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _recordLocalizationDiagnostics();
+  }
 
-    return Scaffold(
-      body: _pages[_selectedIndex],
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(color: borderColor, width: 1),
-          ),
+  void _recordLocalizationDiagnostics() {
+    final localeViewModel = Provider.of<LocaleViewModel>(context, listen: false);
+    final inheritedLocale = Localizations.maybeLocaleOf(context)?.toLanguageTag() ?? 'none';
+    final requestedLocale = localeViewModel.locale.toLanguageTag();
+    final hasMaterialLocalizations =
+        Localizations.of<MaterialLocalizations>(context, MaterialLocalizations) != null;
+    final hasAppLocalizations = AppLocalizations.of(context) != null;
+    final signature =
+        '$requestedLocale|$inheritedLocale|$hasMaterialLocalizations|$hasAppLocalizations';
+    if (_lastLocalizationDiagnostic == signature) return;
+    _lastLocalizationDiagnostic = signature;
+
+    unawaited(_sendLocalizationDiagnostics(
+      requestedLocale: requestedLocale,
+      inheritedLocale: inheritedLocale,
+      hasMaterialLocalizations: hasMaterialLocalizations,
+      hasAppLocalizations: hasAppLocalizations,
+    ));
+  }
+
+  Future<void> _sendLocalizationDiagnostics({
+    required String requestedLocale,
+    required String inheritedLocale,
+    required bool hasMaterialLocalizations,
+    required bool hasAppLocalizations,
+  }) async {
+    try {
+      final crashlytics = FirebaseCrashlytics.instance;
+      await Future.wait<void>([
+        crashlytics.setCustomKey('bottom_nav_requested_locale', requestedLocale),
+        crashlytics.setCustomKey('bottom_nav_inherited_locale', inheritedLocale),
+        crashlytics.setCustomKey(
+          'bottom_nav_has_material_localizations',
+          hasMaterialLocalizations,
         ),
-        child: BottomNavigationBar(
-          onTap: _selectedPage,
-          currentIndex: _selectedIndex,
-          items: bottomNavigationBarItems(context, isDark),
+        crashlytics.setCustomKey(
+          'bottom_nav_has_app_localizations',
+          hasAppLocalizations,
         ),
+      ]);
+      await crashlytics.log(
+        'BottomNav localization scope: requested=$requestedLocale, '
+        'inherited=$inheritedLocale, material=$hasMaterialLocalizations, '
+        'app=$hasAppLocalizations',
+      );
+    } catch (error) {
+      debugPrint('Crashlytics localization diagnostics error: $error');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = context.watch<LocaleViewModel>().locale;
+
+    // Keep the full generated localization set directly above this route's
+    // Material widgets and pages.
+    return Localizations(
+      locale: locale,
+      delegates: AppLocalizations.localizationsDelegates,
+      child: Builder(
+        builder: (localizedContext) {
+          final isDark = Theme.of(localizedContext).brightness == Brightness.dark;
+          final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+
+          return Scaffold(
+            body: _pages[_selectedIndex],
+            bottomNavigationBar: Container(
+              decoration: BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: borderColor, width: 1),
+                ),
+              ),
+              child: BottomNavigationBar(
+                onTap: _selectedPage,
+                currentIndex: _selectedIndex,
+                items: bottomNavigationBarItems(localizedContext, isDark),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

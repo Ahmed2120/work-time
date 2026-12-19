@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:firebase_core/firebase_core.dart';
@@ -31,6 +32,79 @@ import 'package:work_time/core/utils/cache_helper.dart';
 import 'package:work_time/core/utils/secure_storage_helper.dart';
 import 'firebase_options.dart';
 import 'l10n/app_localizations.dart';
+
+final Set<String> _reportedLocalizationDiagnostics = <String>{};
+
+void _recordLocalizationDiagnostics({
+  required String scope,
+  required BuildContext context,
+  required Locale requestedLocale,
+  required bool fallbackApplied,
+}) {
+  final inheritedLocale =
+      Localizations.maybeLocaleOf(context)?.toLanguageTag() ?? 'none';
+  final hasMaterialLocalizations =
+      Localizations.of<MaterialLocalizations>(context, MaterialLocalizations) !=
+          null;
+  final hasAppLocalizations = AppLocalizations.of(context) != null;
+  final signature =
+      '$scope|${requestedLocale.toLanguageTag()}|$inheritedLocale|'
+      '$hasMaterialLocalizations|$hasAppLocalizations|$fallbackApplied';
+  if (!_reportedLocalizationDiagnostics.add(signature)) return;
+
+  unawaited(() async {
+    try {
+      final crashlytics = FirebaseCrashlytics.instance;
+      await Future.wait<void>([
+        crashlytics.setCustomKey('loc_${scope}_requested', requestedLocale.toLanguageTag()),
+        crashlytics.setCustomKey('loc_${scope}_inherited', inheritedLocale),
+        crashlytics.setCustomKey('loc_${scope}_has_material', hasMaterialLocalizations),
+        crashlytics.setCustomKey('loc_${scope}_has_app', hasAppLocalizations),
+        crashlytics.setCustomKey('loc_${scope}_fallback_applied', fallbackApplied),
+      ]);
+      await crashlytics.log(
+        'Localization $scope: requested=${requestedLocale.toLanguageTag()}, '
+        'inherited=$inheritedLocale, material=$hasMaterialLocalizations, '
+        'app=$hasAppLocalizations, fallback=$fallbackApplied',
+      );
+    } catch (error) {
+      debugPrint('Crashlytics localization diagnostics error ($scope): $error');
+    }
+  }());
+}
+
+class _LocalizationDiagnosticsProbe extends StatefulWidget {
+  const _LocalizationDiagnosticsProbe({
+    required this.requestedLocale,
+    required this.fallbackApplied,
+    required this.child,
+  });
+
+  final Locale requestedLocale;
+  final bool fallbackApplied;
+  final Widget child;
+
+  @override
+  State<_LocalizationDiagnosticsProbe> createState() =>
+      _LocalizationDiagnosticsProbeState();
+}
+
+class _LocalizationDiagnosticsProbeState
+    extends State<_LocalizationDiagnosticsProbe> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _recordLocalizationDiagnostics(
+      scope: 'content',
+      context: context,
+      requestedLocale: widget.requestedLocale,
+      fallbackApplied: widget.fallbackApplied,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -223,6 +297,43 @@ class MyApp extends StatelessWidget {
             theme: lightThemeData,
             darkTheme: darkThemeData,
             themeMode: themeViewModel.themeMode,
+            builder: (context, child) {
+              final requestedLocale = localeViewModel.locale;
+              final hasMaterialLocalizations =
+                  Localizations.of<MaterialLocalizations>(
+                        context,
+                        MaterialLocalizations,
+                      ) !=
+                      null;
+              final hasAppLocalizations = AppLocalizations.of(context) != null;
+              final fallbackApplied =
+                  !hasMaterialLocalizations || !hasAppLocalizations;
+              _recordLocalizationDiagnostics(
+                scope: 'builder',
+                context: context,
+                requestedLocale: requestedLocale,
+                fallbackApplied: fallbackApplied,
+              );
+              final app = child ?? const SizedBox.shrink();
+              final probe = _LocalizationDiagnosticsProbe(
+                requestedLocale: requestedLocale,
+                fallbackApplied: fallbackApplied,
+                child: app,
+              );
+
+              if (!fallbackApplied) {
+                return probe;
+              }
+
+              // MaterialApp's builder context can sit above the localized
+              // Navigator. If resources are missing there, provide the same
+              // complete generated delegate set around the app subtree.
+              return Localizations(
+                locale: requestedLocale,
+                delegates: AppLocalizations.localizationsDelegates,
+                child: probe,
+              );
+            },
             home: const SplashView(),
           );
         },

@@ -107,16 +107,42 @@ class _BottomNavViewState extends State<BottomNavView> {
 
           return Scaffold(
             body: _pages[_selectedIndex],
-            bottomNavigationBar: Container(
-              decoration: BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: borderColor, width: 1),
+            bottomNavigationBar: SafeArea(
+              top: false,
+              child: Container(
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(color: borderColor, width: 1),
+                  ),
                 ),
-              ),
-              child: BottomNavigationBar(
-                onTap: _selectedPage,
-                currentIndex: _selectedIndex,
-                items: bottomNavigationBarItems(localizedContext, isDark),
+                child: Material(
+                  color: Theme.of(localizedContext).scaffoldBackgroundColor,
+                  child: Row(
+                    children: [
+                      _buildBottomNavigationItem(
+                        index: 0,
+                        icon: IconlyLight.home,
+                        selectedIcon: IconlyBold.home,
+                        label: localizedContext.l10n.home,
+                        isDark: isDark,
+                      ),
+                      _buildBottomNavigationItem(
+                        index: 1,
+                        icon: IconlyLight.document,
+                        selectedIcon: IconlyBold.document,
+                        label: localizedContext.l10n.notes,
+                        isDark: isDark,
+                      ),
+                      _buildBottomNavigationItem(
+                        index: 2,
+                        icon: IconlyLight.delete,
+                        selectedIcon: IconlyBold.delete,
+                        label: localizedContext.l10n.outOfWork,
+                        isDark: isDark,
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           );
@@ -125,33 +151,55 @@ class _BottomNavViewState extends State<BottomNavView> {
     );
   }
 
-  List<BottomNavigationBarItem> bottomNavigationBarItems(BuildContext context, bool isDark) {
-    return [
-      BottomNavigationBarItem(
-        icon: _buildNavItem(
-          icon: _selectedIndex == 0 ? IconlyBold.home : IconlyLight.home,
-          isSelected: _selectedIndex == 0,
-          isDark: isDark,
+  Widget _buildBottomNavigationItem({
+    required int index,
+    required IconData icon,
+    required IconData selectedIcon,
+    required String label,
+    required bool isDark,
+  }) {
+    final isSelected = _selectedIndex == index;
+
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: isSelected,
+        label: label,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => _selectedPage(index),
+          child: SizedBox(
+            height: 64,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _buildNavItem(
+                  icon: isSelected ? selectedIcon : icon,
+                  isSelected: isSelected,
+                  isDark: isDark,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: isSelected
+                        ? AppColors.primary
+                        : (isDark
+                            ? AppColors.textSecondaryDark
+                            : AppColors.textSecondaryLight),
+                    fontSize: 11,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    fontFamily: 'Cairo',
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-        label: context.l10n.home,
       ),
-      BottomNavigationBarItem(
-        icon: _buildNavItem(
-          icon: _selectedIndex == 1 ? IconlyBold.document : IconlyLight.document,
-          isSelected: _selectedIndex == 1,
-          isDark: isDark,
-        ),
-        label: context.l10n.notes,
-      ),
-      BottomNavigationBarItem(
-        icon: _buildNavItem(
-          icon: _selectedIndex == 2 ? IconlyBold.delete : IconlyLight.delete,
-          isSelected: _selectedIndex == 2,
-          isDark: isDark,
-        ),
-        label: context.l10n.outOfWork,
-      ),
-    ];
+    );
   }
 
   Widget _buildNavItem({

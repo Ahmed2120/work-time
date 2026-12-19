@@ -37,6 +37,17 @@ void main() async {
 
   // Replace release-mode grey ErrorWidget with a user-friendly diagnostic screen
   ErrorWidget.builder = (FlutterErrorDetails details) {
+    final stackLines = details.stack
+            ?.toString()
+            .split('\n')
+            .where((line) => line.trim().isNotEmpty)
+            .take(6)
+            .join('\n') ??
+        '';
+    final errorDetailsText = stackLines.isNotEmpty
+        ? '${details.exceptionAsString()}\n\n$stackLines'
+        : details.exceptionAsString();
+
     return Material(
       color: const Color(0xFF0F172A),
       child: SafeArea(
@@ -65,19 +76,23 @@ void main() async {
                 ),
                 const SizedBox(height: 12),
                 Container(
+                  constraints: const BoxConstraints(maxHeight: 220),
+                  width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: const Color(0xFF1E293B),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: Colors.white12),
                   ),
-                  child: SelectableText(
-                    details.exceptionAsString(),
-                    textAlign: TextAlign.center,
-                    maxLines: 5,
-                    style: const TextStyle(
-                      color: Color(0xFF94A3B8),
-                      fontSize: 11,
+                  child: SingleChildScrollView(
+                    child: SelectableText(
+                      errorDetailsText,
+                      textAlign: TextAlign.left,
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(
+                        color: Color(0xFF94A3B8),
+                        fontSize: 11,
+                      ),
                     ),
                   ),
                 ),

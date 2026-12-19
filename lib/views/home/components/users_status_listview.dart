@@ -149,10 +149,12 @@ class UsersStatusListview extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
       onTap: () async {
+        final userId = user.id;
+        if (userId == null) return;
         userViewModel.setUser(user);
-        attendProvider.getWeeks(user.id!);
-        attendProvider.getAttendanceUserToDay(userId: user.id!);
-        attendProvider.getAttendanceUser(user.id!);
+        attendProvider.getWeeks(userId);
+        attendProvider.getAttendanceUserToDay(userId: userId);
+        attendProvider.getAttendanceUser(userId);
         push(screen: UserDetail(), context: context);
       },
       child: Row(
@@ -250,7 +252,9 @@ class UsersStatusListview extends StatelessWidget {
 
     final List<User> result = [];
     for (var user in users) {
-      final Attendance? attend = attendProvider.getAttendanceFromCache(user.id!);
+      final userId = user.id;
+      if (userId == null) continue;
+      final Attendance? attend = attendProvider.getAttendanceFromCache(userId);
       if (statusFilter == 'حاضر' && attend != null && attend.status == 1) {
         result.add(user);
       } else if (statusFilter == 'غائب' && attend != null && attend.status == 0) {

@@ -2,6 +2,13 @@
   - Added a zero-dependency Node.js local dashboard server (`node dashboard_server.js` on `http://localhost:8080`) that signs Google OAuth2 JWTs using local `service-account.json` and calls FCM HTTP v1 API automatically whenever an alert or broadcast is sent from the local Dashboard — 100% free without Firebase Blaze.
   - Added `📋 توكن` copy button next to Push-ready devices in `docs/js/app.js`.
 
+## [2026-12-19] Crashlytics Verification, Stack Trace Error Screen & Null-Safety Guards
+- **Crashlytics Verification**: Confirmed `firebase_crashlytics: ^5.4.1`, Gradle plugins (`com.google.firebase.crashlytics` v3.0.8), `FlutterError.onError`, `PlatformDispatcher.instance.onError`, and `_recordNonFatalStartupError` are properly configured in `lib/main.dart`, `android/app/build.gradle.kts`, and `android/settings.gradle.kts`.
+- **Error Fallback Stack Trace (`lib/main.dart`)**: Updated `ErrorWidget.builder` to display the top 6 stack trace lines in a scrollable, selectable container beneath the error message.
+- **Null-Safety Guards**:
+  - `lib/core/utils/extensions/context_extension.dart`: Replaced unsafe `AppLocalizations.of(this)!` and `Localizations.localeOf(this)` with null-safe `Localizations.maybeLocaleOf(this)` and `lookupAppLocalizations` fallback.
+  - `lib/views/home/components/users_status_listview.dart`: Replaced unsafe `user.id!` checks with null guards.
+
 ## [2026-12-18] FCM Push Notifications & Token Collection (إشعارات Push وجمع توكن الأجهزة)
 - **Scope & Objective**: Added Firebase Cloud Messaging (FCM) push notifications alongside the existing In-App Messaging system so admins can send real push notifications to individual devices or all users directly from the Dashboard.
 - **Flutter App (`PushNotificationService`, `TelemetryService`, `main.dart`)**:

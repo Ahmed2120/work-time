@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:work_time/core/theme/app_colors.dart';
 
 /// A table cell widget that optionally renders a semantic status badge.

@@ -4,8 +4,7 @@ import 'dart:ui' show PlatformDispatcher;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'package:work_time/core/services/daily_reminder_service.dart';
@@ -34,6 +33,11 @@ import 'package:work_time/core/utils/secure_storage_helper.dart';
 import 'firebase_options.dart';
 import 'l10n/app_localizations.dart';
 
+const List<LocalizationsDelegate<dynamic>> _appLocalizationDelegates = [
+  AppLocalizations.delegate,
+  ...GlobalMaterialLocalizations.delegates,
+];
+
 final Set<String> _reportedLocalizationDiagnostics = <String>{};
 final Set<String> _reportedMaterialDelegateProbes = <String>{};
 
@@ -61,7 +65,7 @@ void _probeMaterialLocalizationDelegate(Locale locale) {
       await crashlytics.log(
         'Material localization delegate probe: locale=$localeTag, '
         'supported=$isSupported, loaded=${result.runtimeType}, '
-        'matchesFlutterMaterialType=${result is MaterialLocalizations}',
+        'matchesMaterialUiType=${result is MaterialLocalizations}',
       );
     } catch (error, stackTrace) {
       await crashlytics.setCustomKey(
@@ -339,7 +343,7 @@ class MyApp extends StatelessWidget {
             debugShowCheckedModeBanner: false,
             locale: localeViewModel.locale,
             supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            localizationsDelegates: _appLocalizationDelegates,
             title: localeViewModel.isArabic ? 'عُمَّالي' : 'Work Time',
             theme: lightThemeData,
             darkTheme: darkThemeData,
@@ -377,7 +381,7 @@ class MyApp extends StatelessWidget {
               // complete generated delegate set around the app subtree.
               return Localizations(
                 locale: requestedLocale,
-                delegates: AppLocalizations.localizationsDelegates,
+                delegates: _appLocalizationDelegates,
                 child: probe,
               );
             },

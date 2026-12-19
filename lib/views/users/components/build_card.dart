@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:work_time/views/components/app_card.dart';
 
 class BuildCard extends StatelessWidget {

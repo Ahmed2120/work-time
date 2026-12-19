@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:iconly_plus/iconly_plus.dart';
 import 'package:work_time/core/utils/extensions/context_extension.dart';
 import 'package:work_time/data/models/project_stats.dart';

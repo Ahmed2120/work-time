@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Design System Palette 1: "المقاولات والورش الذكية" (Industrial Amber & Slate Charcoal 🏗️)
 /// Tailored specifically for "عُمَّالي | Ommali".

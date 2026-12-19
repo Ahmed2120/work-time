@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// بطاقة إحصائية مالية واحدة بتصميم ناصع وأنيق
 class ProjectFinancialCard extends StatelessWidget {

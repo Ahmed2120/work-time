@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 void push({required Widget screen,required BuildContext context}){
   Navigator.of(context).push(MaterialPageRoute(builder: (ctx)=>screen));

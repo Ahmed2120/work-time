@@ -83,8 +83,8 @@ class _BottomNavViewState extends State<BottomNavView> {
       ]);
       await crashlytics.log(
         'BottomNav localization scope: requested=$requestedLocale, '
-        'inherited=$inheritedLocale, material=$hasMaterialLocalizations, '
-        'app=$hasAppLocalizations',
+            'inherited=$inheritedLocale, material=$hasMaterialLocalizations, '
+            'app=$hasAppLocalizations',
       );
     } catch (error) {
       debugPrint('Crashlytics localization diagnostics error: $error');
@@ -93,60 +93,50 @@ class _BottomNavViewState extends State<BottomNavView> {
 
   @override
   Widget build(BuildContext context) {
-    final locale = context.watch<LocaleViewModel>().locale;
+    // Localizations are provided by MaterialApp (it resolves the locale against
+    // supportedLocales), so no extra Localizations wrapper is needed here.
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
 
-    // Keep the full generated localization set directly above this route's
-    // Material widgets and pages.
-    return Localizations(
-      locale: locale,
-      delegates: AppLocalizations.localizationsDelegates,
-      child: Builder(
-        builder: (localizedContext) {
-          final isDark = Theme.of(localizedContext).brightness == Brightness.dark;
-          final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
-
-          return Scaffold(
-            body: _pages[_selectedIndex],
-            bottomNavigationBar: SafeArea(
-              top: false,
-              child: Container(
-                decoration: BoxDecoration(
-                  border: Border(
-                    top: BorderSide(color: borderColor, width: 1),
-                  ),
-                ),
-                child: Material(
-                  color: Theme.of(localizedContext).scaffoldBackgroundColor,
-                  child: Row(
-                    children: [
-                      _buildBottomNavigationItem(
-                        index: 0,
-                        icon: IconlyLight.home,
-                        selectedIcon: IconlyBold.home,
-                        label: localizedContext.l10n.home,
-                        isDark: isDark,
-                      ),
-                      _buildBottomNavigationItem(
-                        index: 1,
-                        icon: IconlyLight.document,
-                        selectedIcon: IconlyBold.document,
-                        label: localizedContext.l10n.notes,
-                        isDark: isDark,
-                      ),
-                      _buildBottomNavigationItem(
-                        index: 2,
-                        icon: IconlyLight.delete,
-                        selectedIcon: IconlyBold.delete,
-                        label: localizedContext.l10n.outOfWork,
-                        isDark: isDark,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+    return Scaffold(
+      body: _pages[_selectedIndex],
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(color: borderColor, width: 1),
             ),
-          );
-        },
+          ),
+          child: Material(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: Row(
+              children: [
+                _buildBottomNavigationItem(
+                  index: 0,
+                  icon: IconlyLight.home,
+                  selectedIcon: IconlyBold.home,
+                  label: context.l10n.home,
+                  isDark: isDark,
+                ),
+                _buildBottomNavigationItem(
+                  index: 1,
+                  icon: IconlyLight.document,
+                  selectedIcon: IconlyBold.document,
+                  label: context.l10n.notes,
+                  isDark: isDark,
+                ),
+                _buildBottomNavigationItem(
+                  index: 2,
+                  icon: IconlyLight.delete,
+                  selectedIcon: IconlyBold.delete,
+                  label: context.l10n.outOfWork,
+                  isDark: isDark,
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -187,8 +177,8 @@ class _BottomNavViewState extends State<BottomNavView> {
                     color: isSelected
                         ? AppColors.primary
                         : (isDark
-                            ? AppColors.textSecondaryDark
-                            : AppColors.textSecondaryLight),
+                        ? AppColors.textSecondaryDark
+                        : AppColors.textSecondaryLight),
                     fontSize: 11,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                     fontFamily: 'Cairo',

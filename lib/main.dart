@@ -7,6 +7,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'package:work_time/core/services/background_backup_service.dart';
 import 'package:work_time/core/services/daily_reminder_service.dart';
 import 'package:work_time/core/services/push_notification_service.dart';
 import 'package:work_time/core/services/rate_service.dart';
@@ -252,6 +253,7 @@ void main() async {
 
   try {
     await DailyReminderService.init();
+    await BackgroundBackupService.init();
   } on Object catch (e, stack) {
     debugPrint("DailyReminderService init error: $e");
     await _recordNonFatalStartupError(e, stack, 'Daily reminder initialization');

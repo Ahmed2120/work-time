@@ -510,7 +510,7 @@ function renderDevicesTab() {
   if (filtered.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="10" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+        <td colspan="11" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
           🔍 لا توجد أجهزة تطابق معايير الفلترة المحددة
         </td>
       </tr>`;
@@ -550,6 +550,7 @@ function renderDevicesTab() {
     const countryHtml = formatCountryBadge(dev.countryCode, dev.currency);
     const hasFcmToken = Boolean(dev.fcmToken && String(dev.fcmToken).trim());
     const safeModel = (dev.deviceModel || '').replace(/'/g, "\\'");
+    const backupHtml = formatBackupCell(dev);
 
     return `
       <tr>
@@ -578,6 +579,7 @@ function renderDevicesTab() {
           ${dev.appLanguage ? `<div style="margin-top:2px;"><span class="badge" style="font-size:0.65rem; background:rgba(255,255,255,0.06);">${escapeHtml(dev.appLanguage.toUpperCase())}</span></div>` : ''}
         </td>
         <td>${subBadge}</td>
+        <td>${backupHtml}</td>
         <td>
           <strong style="color:${dev.employeeCount > 0 ? 'var(--color-success)' : 'var(--text-muted)'};">${dev.employeeCount || 0}</strong> عامل
           ${dev.attendanceCount ? `<div style="font-size:0.7rem; color:var(--text-muted); margin-top:2px;">${dev.attendanceCount} يومية</div>` : ''}
@@ -1189,7 +1191,7 @@ function setupExportActions() {
         window.appState.deviceFilters
       );
       exportToCsv('devices_report.csv', [
-        ['UUID', 'Device Model', 'Country', 'App Version', 'Language', 'Currency', 'OS Version', 'Is Subscribed', 'Is Trial', 'Remaining Trial Days', 'Employees', 'Projects', 'Attendance Records', 'First Seen', 'Last Seen'],
+        ['UUID', 'Device Model', 'Country', 'App Version', 'Language', 'Currency', 'OS Version', 'Is Subscribed', 'Is Trial', 'Remaining Trial Days', 'Backup Email', 'Backup Count', 'Backup Frequency', 'Last Backup Date', 'Last Backup Status', 'Backup Size (Bytes)', 'Employees', 'Projects', 'Attendance Records', 'First Seen', 'Last Seen'],
         ...filtered.map(d => [
           d.uuid,
           d.deviceModel,
@@ -1201,6 +1203,12 @@ function setupExportActions() {
           d.isSubscribed ? 'Yes' : 'No',
           d.isTrial ? 'Yes' : 'No',
           d.isSubscribed ? 0 : (d.remainingTrialDays !== undefined && d.remainingTrialDays !== null ? d.remainingTrialDays : ''),
+          d.backupEmail || '',
+          d.backupCount || 0,
+          d.backupFrequency || 'weekly',
+          d.lastBackupDate || '',
+          d.lastBackupStatus || '',
+          d.backupSizeBytes || 0,
           d.employeeCount,
           d.projectsCount,
           d.attendanceCount || 0,
@@ -1278,6 +1286,31 @@ function getCountryNameAr(code) {
   }
 }
 window.getCountryNameAr = getCountryNameAr;
+
+function formatBackupCell(dev) {
+  const email = (dev.backupEmail || '').trim();
+  const count = Number(dev.backupCount || 0);
+  const freqMap = { daily: 'يومي', weekly: 'أسبوعي', monthly: 'شهري', off: 'متوقف' };
+  const freqLabel = freqMap[dev.backupFrequency || 'weekly'] || 'أسبوعي';
+  const lastDate = dev.lastBackupDate ? formatRelativeTime(dev.lastBackupDate) : '';
+  const sizeKb = dev.backupSizeBytes ? `${Math.max(1, Math.round(Number(dev.backupSizeBytes) / 1024))} KB` : '';
+
+  let statusIcon = '';
+  if (dev.lastBackupStatus === 'complete') statusIcon = '✅';
+  else if (dev.lastBackupStatus === 'needs_attention' || dev.lastBackupStatus === 'failed') statusIcon = '⚠️';
+
+  if (!email && count === 0 && !lastDate) {
+    return '<span style="color:var(--text-muted); font-size:0.75rem;">غير مربوط</span>';
+  }
+
+  return `
+    ${email ? `<div style="font-size:0.74rem; font-weight:600; color:var(--text-primary); direction:ltr; text-align:right;">📧 ${escapeHtml(email)}</div>` : '<div style="font-size:0.72rem; color:var(--text-muted);">بريد غير مسجل</div>'}
+    <div style="font-size:0.7rem; color:var(--text-muted); margin-top:2px;">
+      🔄 <strong>${count}</strong> مرة • ${freqLabel} ${statusIcon}
+    </div>
+    ${(lastDate || sizeKb) ? `<div style="font-size:0.68rem; color:var(--text-muted);">${lastDate}${lastDate && sizeKb ? ' • ' : ''}${sizeKb}</div>` : ''}
+  `;
+}
 
 function formatCountryBadge(countryCode, currency) {
   if (!countryCode) {

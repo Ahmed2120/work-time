@@ -6,6 +6,16 @@
   - Updated `.github/workflows/flutter_ci_cd.yml` to upload `build/app/outputs/symbols` as a `debug-symbols` GitHub Artifact on `release`, `flutter_release`, and `patch` builds for `flutter symbolize` crash decoding.
   - Increased `ErrorWidget.builder` stack trace lines in `lib/main.dart` from 6 to 15 so AOT frames (`#00`, `#01`...) are visible on-screen.
 
+## [2026-12-21] WhatsApp-Style Background Cloud Backup & Dashboard Backup Telemetry
+- **Background Scheduling & Live Progress Notifications (`BackgroundBackupService`, `GoogleDriveService`, `BackupViewModel`, `BackupView`)**:
+  - Added `workmanager: ^0.10.10` in `lib/core/services/background_backup_service.dart` to run periodic cloud backups even when the app is closed (supporting `daily`, `weekly`, `monthly`, and `off` schedules plus `Wi-Fi only` constraint).
+  - Updated `GoogleDriveService` (`lib/core/services/google_drive_service.dart`) to create a consistent single-file SQLite snapshot via `VACUUM INTO` before uploading and stream upload bytes with real-time percentage progress.
+  - Added native Android progress notifications (`showProgress`, `maxProgress: 100`, `onlyAlertOnce: true`) during both manual and background uploads, plus completion/attention alerts.
+  - Updated `BackupView` (`lib/views/backup/backup_view.dart`) with frequency dropdown, Wi-Fi-only toggle, backup count display, and real-time `LinearProgressIndicator` percentage bar.
+- **Dashboard Backup Tracking (`TelemetryService`, `docs/index.html`, `docs/js/app.js`, `docs/js/filters.js`)**:
+  - Extended `TelemetryService` to report `backupEmail`, `backupCount`, `backupFrequency`, `backupWifiOnly`, `lastBackupStatus`, and `backupSizeBytes`.
+  - Added a **النسخ الاحتياطي** column to the Admin Dashboard Devices table (and CSV export + search filter) displaying each user's Google backup email, usage count, frequency, last backup time, and DB size.
+
 ## [2026-12-19] Fix BottomNavigationBar / MaterialLocalizations Null Crash on Arabic Locale
 - **Root Cause (Decoded from Samsung SM-M127F & Xiaomi 24116RACCG Crashlytics traces)**:
   - `_BottomNavigationBarState._createTiles` -> `MaterialLocalizations.of(context)` threw `Null check operator used on a null value` when switching to or launching in Arabic (`ar`).

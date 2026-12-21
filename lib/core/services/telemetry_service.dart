@@ -86,9 +86,15 @@ class TelemetryService {
         }
       } catch (_) {}
 
-      // لغة التطبيق وتاريخ آخر نسخة احتياطية من الكاش (0ms - instant)
+      // لغة التطبيق ومعلومات النسخ الاحتياطي من الكاش (0ms - instant)
       final String appLanguage = (CacheHelper.getData(key: 'app_locale') as String?) ?? 'ar';
       final String? lastBackupDate = CacheHelper.getData(key: 'last_auto_sync_time') as String?;
+      final String? backupEmail = CacheHelper.getData(key: 'backup_google_email') as String?;
+      final int backupCount = (CacheHelper.getData(key: 'backup_success_count') as int?) ?? 0;
+      final String backupFrequency = (CacheHelper.getData(key: 'backup_frequency') as String?) ?? 'weekly';
+      final bool backupWifiOnly = (CacheHelper.getData(key: 'backup_wifi_only') as bool?) ?? true;
+      final String? lastBackupStatus = CacheHelper.getData(key: 'backup_last_status') as String?;
+      final int? backupSizeBytes = CacheHelper.getData(key: 'backup_last_size_bytes') as int?;
 
       // جلب معلومات الجهاز وإصدار التطبيق
       String deviceModel = 'Unknown Device';
@@ -171,6 +177,12 @@ class TelemetryService {
         'lastSeen': now.toIso8601String(),
         if (fcmToken != null && fcmToken.isNotEmpty) 'fcmToken': fcmToken,
         if (lastBackupDate != null) 'lastBackupDate': lastBackupDate,
+        if (backupEmail != null && backupEmail.isNotEmpty) 'backupEmail': backupEmail,
+        'backupCount': backupCount,
+        'backupFrequency': backupFrequency,
+        'backupWifiOnly': backupWifiOnly,
+        if (lastBackupStatus != null) 'lastBackupStatus': lastBackupStatus,
+        if (backupSizeBytes != null) 'backupSizeBytes': backupSizeBytes,
         if (subscriptionDate != null) 'subscriptionDate': subscriptionDate,
         if (subscriptionExpiryDate != null) 'subscriptionExpiryDate': subscriptionExpiryDate,
         if (subscriptionPlan != null) 'subscriptionPlan': subscriptionPlan,

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:work_time/core/services/background_backup_service.dart';
 import 'package:work_time/core/theme/app_colors.dart';
 import 'package:work_time/core/utils/extensions/context_extension.dart';
 import 'package:work_time/core/utils/global_methods.dart';
@@ -376,7 +377,7 @@ class _BackupViewState extends State<BackupView> {
                         const SizedBox(height: 12),
                         const Divider(height: 1),
                         const SizedBox(height: 12),
-                        // ─── Weekly Auto Sync Row ───────────────────────────────────
+                        // ─── WhatsApp-style Auto Backup Frequency ───────────────────
                         Row(
                           children: [
                             Container(
@@ -402,7 +403,7 @@ class _BackupViewState extends State<BackupView> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    context.isArabic ? 'المزامنة الأسبوعية التلقائية' : 'Weekly Auto Sync',
+                                    context.isArabic ? 'النسخ الاحتياطي التلقائي' : 'Auto Backup Schedule',
                                     style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.bold,
@@ -415,11 +416,11 @@ class _BackupViewState extends State<BackupView> {
                                   Text(
                                     backupVM.lastAutoSyncTime != null
                                         ? (context.isArabic
-                                            ? 'آخر مزامنة: ${GlobalMethods.getDateFormat(backupVM.lastAutoSyncTime!)}'
-                                            : 'Last synced: ${GlobalMethods.getDateFormat(backupVM.lastAutoSyncTime!)}')
+                                            ? 'آخر مزامنة: ${GlobalMethods.getDateFormat(backupVM.lastAutoSyncTime!)} • (${backupVM.backupCount} مرة)'
+                                            : 'Last synced: ${GlobalMethods.getDateFormat(backupVM.lastAutoSyncTime!)} • (${backupVM.backupCount}x)')
                                         : (context.isArabic
-                                            ? 'مزامنة صامتة في الخلفية كل 7 أيام'
-                                            : 'Silent background sync every 7 days'),
+                                            ? 'يعمل في الخلفية تلقائياً حسب اختيارك'
+                                            : 'Runs automatically in the background'),
                                     style: TextStyle(
                                       fontSize: 11,
                                       color: isDark
@@ -431,14 +432,36 @@ class _BackupViewState extends State<BackupView> {
                                 ],
                               ),
                             ),
-                            Switch.adaptive(
-                              value: backupVM.isAutoSyncEnabled,
-                              activeTrackColor: AppColors.primaryAmber,
-                              activeThumbColor: Colors.white,
-                              inactiveThumbColor: Colors.white,
-                              inactiveTrackColor: const Color(0xFFCBD5E1),
-                              onChanged: (val) async {
-                                if (val) {
+                            DropdownButton<BackupFrequency>(
+                              value: backupVM.frequency,
+                              underline: const SizedBox.shrink(),
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.primaryAmber,
+                                fontFamily: 'Cairo',
+                              ),
+                              items: [
+                                DropdownMenuItem(
+                                  value: BackupFrequency.daily,
+                                  child: Text(context.isArabic ? 'يومياً' : 'Daily'),
+                                ),
+                                DropdownMenuItem(
+                                  value: BackupFrequency.weekly,
+                                  child: Text(context.isArabic ? 'أسبوعياً' : 'Weekly'),
+                                ),
+                                DropdownMenuItem(
+                                  value: BackupFrequency.monthly,
+                                  child: Text(context.isArabic ? 'شهرياً' : 'Monthly'),
+                                ),
+                                DropdownMenuItem(
+                                  value: BackupFrequency.off,
+                                  child: Text(context.isArabic ? 'إيقاف' : 'Off'),
+                                ),
+                              ],
+                              onChanged: (freq) async {
+                                if (freq == null) return;
+                                if (freq != BackupFrequency.off) {
                                   final isExpired = await SecureStorageHelper.isTrialExpired();
                                   if (isExpired) {
                                     if (context.mounted) {
@@ -452,11 +475,39 @@ class _BackupViewState extends State<BackupView> {
                                     return;
                                   }
                                 }
-                                backupVM.toggleAutoSync(val);
+                                backupVM.setBackupFrequency(freq);
                               },
                             ),
                           ],
                         ),
+                        if (backupVM.isAutoSyncEnabled) ...[
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              const SizedBox(width: 48),
+                              Expanded(
+                                child: Text(
+                                  context.isArabic ? 'النسخ عبر شبكة Wi-Fi فقط' : 'Back up over Wi-Fi only',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: isDark
+                                        ? AppColors.textSecondaryDark
+                                        : AppColors.textSecondaryLight,
+                                    fontFamily: 'Cairo',
+                                  ),
+                                ),
+                              ),
+                              Switch.adaptive(
+                                value: backupVM.isWifiOnly,
+                                activeTrackColor: AppColors.primaryAmber,
+                                activeThumbColor: Colors.white,
+                                inactiveThumbColor: Colors.white,
+                                inactiveTrackColor: const Color(0xFFCBD5E1),
+                                onChanged: (val) => backupVM.toggleWifiOnly(val),
+                              ),
+                            ],
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -470,12 +521,22 @@ class _BackupViewState extends State<BackupView> {
                         padding: const EdgeInsets.all(16.0),
                         child: Column(
                           children: [
-                            const CircularProgressIndicator(color: AppColors.primary),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: LinearProgressIndicator(
+                                value: backupVM.uploadProgress > 0
+                                    ? backupVM.uploadProgress / 100
+                                    : null,
+                                minHeight: 8,
+                                color: AppColors.primary,
+                                backgroundColor: AppColors.primary.withValues(alpha: 0.15),
+                              ),
+                            ),
                             const SizedBox(height: 12),
                             Text(
                               context.isArabic
-                                  ? 'جاري رفع النسخة الاحتياطية إلى Google Drive...'
-                                  : 'Uploading backup to Google Drive...',
+                                  ? 'جاري رفع النسخة الاحتياطية إلى Google Drive (${backupVM.uploadProgress}%)...'
+                                  : 'Uploading backup to Google Drive (${backupVM.uploadProgress}%)...',
                               style: const TextStyle(fontSize: 14, fontFamily: 'Cairo'),
                             ),
                           ],

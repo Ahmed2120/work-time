@@ -1,6 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:work_time/core/services/background_backup_service.dart';
 import 'package:work_time/core/services/google_drive_service.dart';
+import 'package:work_time/core/services/telemetry_service.dart';
 import 'package:work_time/core/utils/cache_helper.dart';
 import 'package:work_time/views/components/functions.dart';
 
@@ -29,33 +31,44 @@ class BackupViewModel with ChangeNotifier {
   bool _isUploading = false;
   bool get isUploading => _isUploading;
 
+  int _uploadProgress = 0;
+  int get uploadProgress => _uploadProgress;
+
   bool _isRestoring = false;
   bool get isRestoring => _isRestoring;
 
-  // ─── Weekly Auto Cloud Sync State ──────────────────────────────────────────
-  bool _isAutoSyncEnabled = true;
-  bool get isAutoSyncEnabled => _isAutoSyncEnabled;
+  // ─── Auto Cloud Sync State ─────────────────────────────────────────────────
+  BackupFrequency _frequency = BackupFrequency.weekly;
+  BackupFrequency get frequency => _frequency;
+
+  bool _isWifiOnly = true;
+  bool get isWifiOnly => _isWifiOnly;
+
+  bool get isAutoSyncEnabled => _frequency != BackupFrequency.off;
 
   DateTime? _lastAutoSyncTime;
   DateTime? get lastAutoSyncTime => _lastAutoSyncTime;
 
-  /// Check Google sign-in status and trigger weekly auto-sync check
+  int get backupCount => BackgroundBackupService.getBackupCount();
+  String get lastBackupStatus => BackgroundBackupService.getLastStatus();
+  String? get lastBackupError => BackgroundBackupService.getLastError();
+
+  /// Check Google sign-in status and trigger auto-sync check if due
   Future<void> initGoogleAuth() async {
     _isCheckingAuth = true;
     notifyListeners();
 
     try {
-      // Load auto sync preferences
-      final autoSyncVal = CacheHelper.getData(key: 'auto_sync_enabled');
-      _isAutoSyncEnabled = autoSyncVal == null ? true : (autoSyncVal as bool);
-
-      final lastSyncStr = CacheHelper.getData(key: 'last_auto_sync_time') as String?;
-      if (lastSyncStr != null && lastSyncStr.isNotEmpty) {
-        _lastAutoSyncTime = DateTime.tryParse(lastSyncStr);
-      }
+      _frequency = BackgroundBackupService.getFrequency();
+      _isWifiOnly = BackgroundBackupService.isWifiOnly();
+      _lastAutoSyncTime = BackgroundBackupService.getLastSuccessTime();
 
       _currentUser = await googleDriveService.signInSilently();
       if (_currentUser != null) {
+        await CacheHelper.saveData(
+          key: BackgroundBackupService.keyBackupEmail,
+          value: _currentUser!.email,
+        );
         await refreshBackupMetadata();
         await checkAndPerformWeeklyAutoSync();
       }
@@ -67,38 +80,45 @@ class BackupViewModel with ChangeNotifier {
     }
   }
 
-  /// Silently perform weekly cloud backup if signed in and >= 7 days passed
+  /// Silently perform scheduled cloud backup if signed in and interval elapsed
   Future<void> checkAndPerformWeeklyAutoSync() async {
-    if (!_isAutoSyncEnabled || !isSignedIn) return;
-
-    final now = DateTime.now();
-    final shouldSync = _lastAutoSyncTime == null ||
-        now.difference(_lastAutoSyncTime!).inDays >= 7;
-
-    if (!shouldSync) return;
+    if (!isAutoSyncEnabled || !isSignedIn) return;
+    if (!BackgroundBackupService.isDueForBackup(_frequency)) return;
 
     try {
-      debugPrint("Starting weekly silent auto cloud backup...");
-      await googleDriveService.uploadDatabase();
-      _lastAutoSyncTime = now;
-      await CacheHelper.saveData(
-        key: 'last_auto_sync_time',
-        value: now.toIso8601String(),
+      debugPrint("Starting silent auto cloud backup...");
+      await BackgroundBackupService.runBackupWithNotification(
+        driveService: googleDriveService,
+        isBackground: false,
       );
+      _lastAutoSyncTime = BackgroundBackupService.getLastSuccessTime();
       await refreshBackupMetadata();
-      debugPrint("Weekly silent auto cloud backup completed successfully ✅");
+      notifyListeners();
+      debugPrint("Silent auto cloud backup completed successfully ✅");
     } catch (e) {
-      debugPrint("Weekly silent auto backup failed: $e");
+      debugPrint("Silent auto backup failed: $e");
     }
   }
 
-  Future<void> toggleAutoSync(bool value) async {
-    _isAutoSyncEnabled = value;
-    await CacheHelper.saveData(key: 'auto_sync_enabled', value: value);
-    if (value && isSignedIn) {
+  Future<void> setBackupFrequency(BackupFrequency freq) async {
+    _frequency = freq;
+    await BackgroundBackupService.setFrequency(freq);
+    if (freq != BackupFrequency.off && isSignedIn) {
       await checkAndPerformWeeklyAutoSync();
     }
     notifyListeners();
+  }
+
+  Future<void> toggleWifiOnly(bool value) async {
+    _isWifiOnly = value;
+    await BackgroundBackupService.setWifiOnly(value);
+    notifyListeners();
+  }
+
+  Future<void> toggleAutoSync(bool value) async {
+    await setBackupFrequency(
+      value ? BackupFrequency.weekly : BackupFrequency.off,
+    );
   }
 
   Future<void> signInGoogle() async {
@@ -108,6 +128,11 @@ class BackupViewModel with ChangeNotifier {
     try {
       _currentUser = await googleDriveService.signIn();
       if (_currentUser != null) {
+        await CacheHelper.saveData(
+          key: BackgroundBackupService.keyBackupEmail,
+          value: _currentUser!.email,
+        );
+        TelemetryService.syncTelemetrySilently(force: true);
         await refreshBackupMetadata();
         await checkAndPerformWeeklyAutoSync();
       }
@@ -126,6 +151,7 @@ class BackupViewModel with ChangeNotifier {
     await googleDriveService.signOut();
     _currentUser = null;
     _backupMetadata = null;
+    await CacheHelper.removeData(key: BackgroundBackupService.keyBackupEmail);
     notifyListeners();
   }
 
@@ -152,15 +178,21 @@ class BackupViewModel with ChangeNotifier {
     }
 
     _isUploading = true;
+    _uploadProgress = 0;
     notifyListeners();
 
     try {
-      await googleDriveService.uploadDatabase();
-      _lastAutoSyncTime = DateTime.now();
-      await CacheHelper.saveData(
-        key: 'last_auto_sync_time',
-        value: _lastAutoSyncTime!.toIso8601String(),
+      await BackgroundBackupService.runBackupWithNotification(
+        driveService: googleDriveService,
+        isBackground: false,
+        onProgress: (pct) {
+          if (_uploadProgress != pct) {
+            _uploadProgress = pct;
+            notifyListeners();
+          }
+        },
       );
+      _lastAutoSyncTime = BackgroundBackupService.getLastSuccessTime();
       await refreshBackupMetadata();
       if (context.mounted) {
         showToast(context, 'تم رفع النسخة الاحتياطية على Google Drive بنجاح ✅');
@@ -168,10 +200,15 @@ class BackupViewModel with ChangeNotifier {
     } catch (e) {
       debugPrint("Backup upload error: $e");
       if (context.mounted) {
-        showToast(context, 'فشل رفع النسخة الاحتياطية: ${e.toString().replaceAll('Exception:', '')}', color: Colors.red);
+        showToast(
+          context,
+          'فشل رفع النسخة الاحتياطية: ${e.toString().replaceAll('Exception:', '')}',
+          color: Colors.red,
+        );
       }
     } finally {
       _isUploading = false;
+      _uploadProgress = 0;
       notifyListeners();
     }
   }
@@ -199,7 +236,11 @@ class BackupViewModel with ChangeNotifier {
     } catch (e) {
       debugPrint("Restore error: $e");
       if (context.mounted) {
-        showToast(context, 'فشلت استعادة البيانات: ${e.toString().replaceAll('Exception:', '')}', color: Colors.red);
+        showToast(
+          context,
+          'فشلت استعادة البيانات: ${e.toString().replaceAll('Exception:', '')}',
+          color: Colors.red,
+        );
       }
     } finally {
       _isRestoring = false;

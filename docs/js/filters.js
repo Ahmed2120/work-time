@@ -69,8 +69,9 @@ const FilterEngine = {
           const matchModel = (device.deviceModel || '').toLowerCase().includes(q);
           const matchOs = (device.osVersion || '').toLowerCase().includes(q);
           const matchCountry = (device.countryCode || '').toLowerCase().includes(q);
+          const matchBackupEmail = (device.backupEmail || '').toLowerCase().includes(q);
           const countryNameAr = (window.getCountryNameAr ? window.getCountryNameAr(device.countryCode) : '').toLowerCase();
-          if (!matchUuid && !matchModel && !matchOs && !matchCountry && !countryNameAr.includes(q)) return false;
+          if (!matchUuid && !matchModel && !matchOs && !matchCountry && !matchBackupEmail && !countryNameAr.includes(q)) return false;
         }
 
         // 2. Engagement Filter (Real active employers vs dormant)

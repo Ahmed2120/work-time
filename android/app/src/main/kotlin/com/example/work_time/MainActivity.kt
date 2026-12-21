@@ -6,13 +6,14 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterFragmentActivity() {
     companion object {
-        private const val CHANNEL = "app/attendance_alarms"
+        private const val ALARM_CHANNEL = "app/attendance_alarms"
+        private const val BACKUP_CHANNEL = "app/backup_notifications"
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ALARM_CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "scheduleAlarm" -> {
@@ -62,6 +63,41 @@ class MainActivity : FlutterFragmentActivity() {
                         val title = call.argument<String>("title") ?: "تجربة التنبيه 🔔"
                         val body = call.argument<String>("body") ?: "تم ضبط التنبيه اليومي بنجاح لتسجيل حضور العمال."
                         AttendanceAlarmReceiver.showNotification(this, 9999, title, body)
+                        result.success(true)
+                    }
+
+                    else -> result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, BACKUP_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "showProgress" -> {
+                        val title = call.argument<String>("title") ?: "جاري النسخ الاحتياطي..."
+                        val body = call.argument<String>("body") ?: ""
+                        val progress = (call.argument<Number>("progress")?.toInt()) ?: 0
+                        val max = (call.argument<Number>("max")?.toInt()) ?: 100
+                        BackupNotificationHelper.showProgress(this, title, body, progress, max)
+                        result.success(true)
+                    }
+
+                    "showComplete" -> {
+                        val title = call.argument<String>("title") ?: "تم النسخ الاحتياطي بنجاح ✅"
+                        val body = call.argument<String>("body") ?: ""
+                        BackupNotificationHelper.showComplete(this, title, body)
+                        result.success(true)
+                    }
+
+                    "showError" -> {
+                        val title = call.argument<String>("title") ?: "تعذر النسخ الاحتياطي"
+                        val body = call.argument<String>("body") ?: ""
+                        BackupNotificationHelper.showError(this, title, body)
+                        result.success(true)
+                    }
+
+                    "cancel" -> {
+                        BackupNotificationHelper.cancel(this)
                         result.success(true)
                     }
 

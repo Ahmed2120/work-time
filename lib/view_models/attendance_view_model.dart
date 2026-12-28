@@ -101,20 +101,27 @@ class AttendanceViewModel with ChangeNotifier {
     _todayAttendanceMap = null;
     _dailySummaryCache = null;
     _summaryCacheDate = null;
+    _summaryCacheUserCount = -1;
   }
 
   // ─── Daily Summary Cache (Problem 1) ─────────────────────────────────────
   // بيخزّن عدد الحاضرين/الغائبين/غير المسجلين — بيُحسب مرة في اليوم
   Map<String, int>? _dailySummaryCache;
   DateTime? _summaryCacheDate;
+  int _summaryCacheUserCount = -1;
 
   /// يرجع {present, absent, pending} للـ users المُمررة.
   /// محسوبة مرة واحدة في اليوم من الـ today-map — zero extra DB calls.
   Future<Map<String, int>> getDailySummary(List<int> userIds) async {
+    if (userIds.isEmpty) {
+      return const {'present': 0, 'absent': 0, 'pending': 0};
+    }
+
     final today = dateTimeAttendance;
 
-    // ✅ Cache hit — مفيش DB calls
+    // ✅ Cache hit — مفيش DB calls (only valid when user count matches)
     if (_dailySummaryCache != null &&
+        _summaryCacheUserCount == userIds.length &&
         _summaryCacheDate?.day == today.day &&
         _summaryCacheDate?.month == today.month &&
         _summaryCacheDate?.year == today.year) {
@@ -137,6 +144,7 @@ class AttendanceViewModel with ChangeNotifier {
 
     _dailySummaryCache = {'present': present, 'absent': absent, 'pending': pending};
     _summaryCacheDate = today;
+    _summaryCacheUserCount = userIds.length;
     return _dailySummaryCache!;
   }
 

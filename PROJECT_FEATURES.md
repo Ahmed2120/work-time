@@ -6,6 +6,12 @@
   - Updated `.github/workflows/flutter_ci_cd.yml` to upload `build/app/outputs/symbols` as a `debug-symbols` GitHub Artifact on `release`, `flutter_release`, and `patch` builds for `flutter symbolize` crash decoding.
   - Increased `ErrorWidget.builder` stack trace lines in `lib/main.dart` from 6 to 15 so AOT frames (`#00`, `#01`...) are visible on-screen.
 
+## [2026-12-28] Fix Home Summary Cards Showing 0 on Startup (إصلاح ظهور أصفار في كروت الإحصائيات)
+- **Root Cause**: On the first frame of `HomeView`, `UserViewModel.getUsers()` had not finished loading yet, so `AttendanceViewModel.getDailySummary([])` cached `{present: 0, absent: 0, pending: 0}` for today and continued returning that stale cache even after the 11 workers loaded.
+- **Fix (`lib/view_models/attendance_view_model.dart`)**:
+  - Skip caching when `userIds.isEmpty`.
+  - Track `_summaryCacheUserCount` alongside `_summaryCacheDate` so the summary automatically recomputes whenever the worker list finishes loading or changes.
+
 ## [2026-12-28] Time AM/PM Locale Fix (إصلاح ترجمة صباحاً/مساءً في الوقت)
 - **Root Cause**: `AttendanceViewModel.getAttendanceUserToDay` called `GlobalMethods.getTimeFormat` without passing `locale`, causing it to default to Arabic `صباحاً`/`مساءً` even when the app was in English.
 - **Fix (`lib/core/utils/global_methods.dart`)**: Added `_resolveLocale()` to read the active `app_locale` from `CacheHelper` whenever `locale` is omitted in `getTimeFormat` and `getDayName`.

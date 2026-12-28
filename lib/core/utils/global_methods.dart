@@ -1,10 +1,17 @@
 import 'package:intl/intl.dart';
+import 'package:work_time/core/utils/cache_helper.dart';
 
 class GlobalMethods{
 
+  static String _resolveLocale(String? locale) {
+    if (locale != null && locale.isNotEmpty) return locale;
+    return (CacheHelper.getData(key: 'app_locale') as String?) ?? 'ar';
+  }
+
   static String getDayName(DateTime dateTime, [String? locale]) {
+    final resolved = _resolveLocale(locale);
     final enName = DateFormat('EEEE', 'en').format(dateTime);
-    if (locale == 'en') {
+    if (resolved == 'en') {
       return enName;
     }
     const Map<String, String> day = {
@@ -24,10 +31,11 @@ class GlobalMethods{
   }
 
   static String getTimeFormat(DateTime dateTime, [String? locale]) {
+    final resolved = _resolveLocale(locale);
     final minute = dateTime.minute < 10 ? '0${dateTime.minute}' : '${dateTime.minute}';
     final isAm = dateTime.hour < 12;
     final hour = isAm ? (dateTime.hour == 0 ? 12 : dateTime.hour) : (dateTime.hour == 12 ? 12 : dateTime.hour - 12);
-    final period = locale == 'en' ? (isAm ? 'AM' : 'PM') : (isAm ? 'صباحاً' : 'مساءً');
+    final period = resolved == 'en' ? (isAm ? 'AM' : 'PM') : (isAm ? 'صباحاً' : 'مساءً');
     return '$hour:$minute $period';
   }
 

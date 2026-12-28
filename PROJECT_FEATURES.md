@@ -6,6 +6,10 @@
   - Updated `.github/workflows/flutter_ci_cd.yml` to upload `build/app/outputs/symbols` as a `debug-symbols` GitHub Artifact on `release`, `flutter_release`, and `patch` builds for `flutter symbolize` crash decoding.
   - Increased `ErrorWidget.builder` stack trace lines in `lib/main.dart` from 6 to 15 so AOT frames (`#00`, `#01`...) are visible on-screen.
 
+## [2026-12-28] Time AM/PM Locale Fix (إصلاح ترجمة صباحاً/مساءً في الوقت)
+- **Root Cause**: `AttendanceViewModel.getAttendanceUserToDay` called `GlobalMethods.getTimeFormat` without passing `locale`, causing it to default to Arabic `صباحاً`/`مساءً` even when the app was in English.
+- **Fix (`lib/core/utils/global_methods.dart`)**: Added `_resolveLocale()` to read the active `app_locale` from `CacheHelper` whenever `locale` is omitted in `getTimeFormat` and `getDayName`.
+
 ## [2026-12-21] WhatsApp-Style Background Cloud Backup & Dashboard Backup Telemetry
 - **Background Scheduling & Live Progress Notifications (`BackgroundBackupService`, `GoogleDriveService`, `BackupViewModel`, `BackupView`)**:
   - Added `workmanager: ^0.10.10` in `lib/core/services/background_backup_service.dart` to run periodic cloud backups even when the app is closed (supporting `daily`, `weekly`, `monthly`, and `off` schedules plus `Wi-Fi only` constraint).
